@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MBBS & BDS Result Checker 2026–27</title>
+<meta name="claude:search" content="Dark-themed result checker for the 2026–27 MBBS and BDS admission test. Enter a roll number to see whether it is on the provisional selection list and which medical college it was assigned to. Currently loaded with a partial set of colleges.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#000;--card:#0d0d0f;--line:#26262b;--text:#f2f2f4;--mute:#8d8d96;--ok:#2ee59d;--bad:#ff4d5e;--acc:#7c5cff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;background:#000;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;display:flex;justify-content:center;padding:32px 16px}
+main{width:100%;max-width:520px}
+h1{font-size:1.5rem;margin:0 0 4px;letter-spacing:.3px}
+.sub{color:var(--mute);margin:0 0 24px;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+label{font-size:.85rem;color:var(--mute)}
+.row{display:flex;gap:10px;margin-top:8px}
+input{flex:1;min-width:0;background:#000;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:14px;font-size:1.1rem;letter-spacing:2px;outline:none}
+input:focus{border-color:var(--acc)}
+button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:0 22px;font-size:1rem;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.15)}
+#out{margin-top:18px;border-radius:14px;padding:20px;display:none;text-align:center;border:1px solid var(--line)}
+#out.ok{display:block;border-color:var(--ok);background:rgba(46,229,157,.07)}
+#out.bad{display:block;border-color:var(--bad);background:rgba(255,77,94,.07)}
+#out .big{font-size:1.6rem;font-weight:700;margin:0 0 6px}
+.ok .big{color:var(--ok)}.bad .big{color:var(--bad);font-size:1.2rem;line-height:1.4}
+#out p{margin:4px 0;color:var(--text)}
+.college{font-size:1.15rem;font-weight:600}
+.note{margin-top:20px;color:var(--mute);font-size:.78rem;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+<h1>MBBS &amp; BDS Result Checker</h1>
+<p class="sub">Admission Test 2026–2027 · Provisionally Selected Candidates</p>
+<div class="card">
+<label for="roll">Enter your roll number</label>
+<div class="row">
+<input id="roll" inputmode="numeric" maxlength="7" placeholder="e.g. 1100410" autocomplete="off">
+<button id="go">Check</button>
+</div>
+<div id="out" role="status" aria-live="polite"></div>
+</div>
+<p class="note" id="cov"></p>
+</main>
+<script>
+// Format: "College name (seats)": "roll roll roll ..."
+const DATA = {
+"Dhaka Medical College, Dhaka (MBBS)": "1100410 1101150 1101160 1104110 1105882 1108892 1108955 1109034 1109391 1109444 1110391 1110501 1111000 1112348 1112799 1112836 1113125 1113136 1113184 1116303 1117317 1117692 1117752 1118089 1118571 1119002 1119593 1200263 1200565 1201589 1202469 1203523 1204100 1204103 1204220 1204309 1204315 1204400 1204488 1204517 1204558 1205165 1206479 1207272 1207843 1207970 1208160 1208474 1208833 1209141 1300396 1301720 1303311 1303347 1303449 1303662 1303671 1303751 1304110 1305027 1305151 1305706 1305747 1305819 1305937 1305995 1306464 1306537 1306890 1306933 1307294 1401029 1402045 1402234 1402297 1402401 1402683 1402790 1403253 1403301 1403341 1404280 1405175 1405278 1405681 1405702 1405759 1501092 1501617 1501639 1502316 1502361 1600976 1601058 1601241 1601342 1601362 1601456 1601578 1601680 1700680 1701670 1701688 1703549 1704270 1704409 1704997 1705397 1705693 1706218 1801135 1900482 1901571 1901893 1901924 1902438 1902764 2000514 2000793 2001080 2001374 2100240 2100513 2100673 2200115 2201412 2201727 2202067 2202068 2202071 2202193 2202368 2202592 2202651 2203018 2203155 2203167 2203323 2203450 2203780 2203870 2204112 2204275 2204358 2204448 2204523 2204998 2205169 2205191 2205323 2300413 2300930 2301574 2301851 2301908 2302270 2302323 2302350 2302631 2302715 2302722 2302724 2303432 2400364 2400730 2400835 2400934 2401193 2402079 2402193 2402818 2403845 2403881 2403892 2404211 2404285 2404395 2404901 2405269 2405282 2405470 2405570 2405748 2406708 2406814 2406899 2407128 2407374 2407469 2407866 2408499 2409071 2410053 2410315 2410864 2410899 2411205 2411385 2700692 2701042 2701379 2701543 4001963 4002119 4002873 4003403 4003411 4003437 4003467 4003529 4003635 4003913 4004214 4005172 4005200 4005201 7102163 7102442 7102549 7102572 7102800 7102924 7103320 7103580",
+"Rangamati Medical College, Rangamati": "1119685 1200239 1200255 1200373 1200436 1200600 1200620 1200863 1200976 1201141 1201186 1201282 1201302 1201456 1201598 1202020 1202058 1202131 1202186 1202365 1202366 1202598 1202812 1203351 1203400 1203654 1203861 1203905 1204040 1204372 1204505 1204622 1204643 1205219 1205488 1205663 1206312 1206768 1206878 1207085 1207329 1207468 1207555 1207597 1208159 1208263 1208319 1208394 1208553 1208672 1208807 1209179 1705582 1900500 2301028 4005176",
+"Magura Medical College, Magura": "1101326 1103365 1103780 1108875 1113843 1118410 1118932 1202552 1204392 1205479 1304119 1306135 1306821 1400797 1402406 1703322 1703543 1705035 1800208 1801179 2100309 2200036 2200365 2201817 2202032 2202332 2202427 2203178 2203229 2203631 2203726 2203998 2204046 2204594 2303554 2402512 2405022 2407532 2408208 2409288 2700360 2700538 2701269 2701308 4000205 4003996 4005100 7100824 7100835",
+"Naogaon Medical College, Naogaon": "1101591 1103765 1106303 1106519 1201056 1201142 1201998 1203412 1204378 1205610 1208579 1300448 1300741 1301930 1302634 1303456 1303494 1303521 1304056 1304371 1304776 1304781 1305569 1305940 1306680 1306971 1307141 1702330 1705639 1706435 2000218 2000590 2000847 2201203 2300585 2300751 2301362 2302196 2302698 2302953 2400318 2402326 2403371 2406322 2407032 2700344 4002522 7101581 7102702",
+"Netrokona Medical College, Netrokona": "1102132 1102570 1103044 1104361 1104418 1105581 1107816 1112545 1116447 1119578 1119995 1300230 1301620 1302363 1302598 1400446 1400565 1401635 1401976 1402030 1402165 1402390 1402548 1403069 1403211 1403712 1404272 1404412 1404954 1405032 1405987 1600463 1601481 1901955 2100042 2100761 2200530 2201338 2201426 2401679 2402250 2402592 2402897 2409796 2409853 4001055 4004065 4004402 7100439"
+};
+const MAP = new Map();
+for (const [college, list] of Object.entries(DATA))
+  for (const r of list.split(" ")) if (r) MAP.set(r, college);
+
+const $ = id => document.getElementById(id);
+const out = $("out"), inp = $("roll");
+$("cov").textContent = "Loaded so far: " + Object.keys(DATA).length + " colleges, " + MAP.size +
+  " roll numbers. Source: DGME provisional selection list, 20/12/2026. Always confirm on the official DGME website.";
+
+function check(){
+  const r = inp.value.trim();
+  out.className = ""; out.innerHTML = "";
+  if (!/^\d{7}$/.test(r)) { out.className = "bad"; out.innerHTML = '<p class="big">Enter a valid 7-digit roll number</p>'; return; }
+  const c = MAP.get(r);
+  if (c) {
+    out.className = "ok";
+    out.innerHTML = '<p class="big">🎉 PASS</p><p>Roll ' + r + '</p><p class="college">' + c + '</p>';
+  } else {
+    out.className = "bad";
+    out.innerHTML = '<p class="big">Sorry! You\u2019re the Doctor Walter Sekstoy Black (Victor Con Doom)(Al Muaddib)</p>';
+  }
+}
+$("go").addEventListener("click", check);
+inp.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+inp.addEventListener("input", () => { inp.value = inp.value.replace(/\D/g, ""); });
+</script>
+</body>
+</html>
